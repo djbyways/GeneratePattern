@@ -1,27 +1,26 @@
 function [ m ] = Calculate_m(Temperature,lambda, liquid)
-% This function -
-%     [ m ] = Calculate_m(Temperature,lambda, liquid)
-% calculates refractive index for several liquids:
-% liquid = 'EG',...
-%           EG, 2EG, 3EG, 4EG, DMI, DMSO, glycerine, uPS, fSiO2, BK7, H2O, MetOH, EG+6G,
-%           H2O+2EG, H2O+3EG, Au, Au r < 20[ nm ] (sic!)
-%
-% lambda - wavelength in [nm]
-% Temperature in deg Celsius
-%
-% Example:
-% [ m ] = Calculate_m(25,532, 'EG')
 
-T_ref = 20;
+% EG, 2EG, 3EG, 4EG, DMI, DMSO, Benzonitryl, uPS, fSiO2, BK7, H2O, MetOH, EG+6G,
+% H2O+2EG, H2O+3EG, Au, Au r < 20[ nm ] (sic!)
+
+% lambda in nm
+% Temperature in deg Celsius
+
+T_ref = 22;
 
 switch liquid
 
 case 'EG'
+% Cauchy dispersion parameters (Kozma et al. 2005):
 A0 = 1.42522;
-% Cauchy dispersion parameters:
 A1 = 1984.54821;
 A2 = 104174632;
 m = -0.00026*(Temperature-T_ref)+A0+A1/lambda^2+A2/lambda^4;
+
+case 'EG_new'
+% dispersion formula (Sani & Dell'Oro 2014):
+x=lambda/1e3;
+m=-0.00026*(Temperature-T_ref)+sqrt(1+0.01778./(1-9.02./x.^2)+1.01887./(1-0.01028./x.^2));
 
 case '2EG'
 A0 = 1.4406; 
@@ -58,6 +57,21 @@ A1 = 8584;
 A2 = -485600000;
 m = -0.00044*(Temperature-T_ref)+A0+A1/lambda^2+A2/lambda^4;
 
+case 'Benzonitryl' %C6H5CN
+A0 = 1.496;
+% Cauchy dispersion parameters:
+A1 = 9863;
+A2 = 9.976E+7;
+m = -0.00026*(Temperature-T_ref)+A0+A1/lambda^2+A2/lambda^4;
+
+case 'Canola'
+% Rapeseed oil @22+/-6.5 deg.C
+% Cauchy dispersion parameters:
+A0=1.439298;
+A1=9339.331;
+A2=566636000;
+m = A0+A1/lambda^2+A2/lambda^4;
+
 case 'Glycerine'
 A0 = 1.45797;  
 % Cauchy dispersion parameters:
@@ -65,7 +79,7 @@ A1 = 5980;
 A2 = -360000000;
     
 m = -0.00044*(Temperature-T_ref)+A0+A1/lambda^2+A2/lambda^4;
-    
+
 case 'uPS'
 % PS microspheres @24 deg. C    
 % Cauchy dispersion parameters from Ma et al.:
@@ -91,7 +105,7 @@ lambda3 = 9.34454 - TKelvin * 7.09788*10^(-3) + (TKelvin^2) * 1.01968*10^(-4) - 
 m = (1 + (S1*lambda^2)/(lambda^2 - lambda1^2) + (S2*lambda^2)/(lambda^2 - lambda2^2) + (S3*lambda^2)/(lambda^2 - lambda3^2))^0.5; 
 
 case 'BK7'
-%% wspó³czynniki dyspersji
+%% wspï¿½czynniki dyspersji
 B1=1.03961212;
 B2=0.231792344;
 B3=1.01046945;
@@ -118,6 +132,7 @@ laser = lambda/589;
 
 T_K = 273.15 + Temperature;
 
+% if concerns density of water
 if ((0<=Temperature)&&(Temperature<=40))
     % Thiesen formula for 0 - 40 degC from Tanaka
     b1 = -3.983035;
@@ -147,14 +162,14 @@ m = sqrt((2*F+1)/(1-F));
         A2=-34163639.3011;
         A3=2.622128e+12;
         m=-0.00040*(Temperature-T_ref)+A0+A1/(lambda^2)+A2/(lambda^4)+A3/(lambda^6);
-        
-
+    
     case 'EG+6G'
         A0 = 1.4257;
         % Cauchy dispersion parameters EG+temperaturowa zaleznosc roztworu EG+6G:
         A1 = 1984.54821;
         A2 = 104174632; 
         m = -0.0003*(Temperature-T_ref)+A0+A1/lambda^2+A2/lambda^4;
+    
     case 'H2O+2EG'
         % dispersion parameters for water:
         a0 = 0.244257733;
@@ -197,6 +212,7 @@ m = sqrt((2*F+1)/(1-F));
         A2 = 104174632;
         mEG = -0.00026*(Temperature-T_ref)+A0+A1/lambda^2+A2/lambda^4;
         m = (mh + mEG)/2;
+       
        case 'H2O+3EG'
            A0 = 1.4492;
            % Cauchy dispersion parameters:
@@ -255,6 +271,7 @@ m = sqrt((2*F+1)/(1-F));
 %         eps_infty = 9.84;
 %         eps = eps_infty - ( omega_pl ^ 2 ) / ( omega^2 + complex(0,1) * gamma * omega );
 %         m = sqrt( eps );
+        
         case 'Au r < 20[ nm ]'
         c = 299792458;
         h = 6.6260755e-34;
