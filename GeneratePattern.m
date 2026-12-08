@@ -89,11 +89,6 @@ x_max = max(r) * 2 * pi / min(waves.wavelength);
 
 % Calculating angle-dependent functions
 nmax = ceil(x_max + 4 * x_max.^0.33333333 + 2);
-[pii, tau] = MieAngleFunctions(theta, nmax);
+[P T]=Mie_pt_vector_mex_C(cos(theta),int32(nmax));
 
-% i = 1 : nmax;
-% k = diag((2 * i + 1) ./ (i .* (i + 1)));
-% pii = (pii * k)';
-% tau = (tau * k)';
-
-I = GeneratePatternPT(r, m, pii', tau', waves, pattern_length, noise);
+I = GeneratePatternPT(r, m, P, T, waves, pattern_length, noise);

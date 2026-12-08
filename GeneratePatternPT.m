@@ -1,13 +1,13 @@
 function I = GeneratePatternPT(r, m, pii, tau, waves, pattern_length, noise)
 % Generates intensity pattern for droplet with difraction parameter x and
-% relative refractive index m according to Mie theory. 
+% relative refractive index m according to Mie theory.
 %
-% r -- vector or scalar of droplet radii. 
+% r -- vector or scalar of droplet radii.
 %
-% m -- droplet refractive indices. Can be scalar, vector, or matrix. 
-% Second dimension of m 
-% corresponds to waves, that is why size(m, 2) muse always be 
-%   == size(waves, 1). 
+% m -- droplet refractive indices. Can be scalar, vector, or matrix.
+% Second dimension of m
+% corresponds to waves, that is why size(m, 2) muse always be
+%   == size(waves, 1).
 %
 % waves -- vector or scalar of structures describing incident waves.
 % Each element of waves is a structure with following fields:
@@ -20,19 +20,19 @@ function I = GeneratePatternPT(r, m, pii, tau, waves, pattern_length, noise)
 %
 % pii, tau -- matrices of pre-calculated angle-dependent functions;
 %
-% Function returns matrix of scattered intensities for different 
+% Function returns matrix of scattered intensities for different
 % combinations of radus and refractive indicex, angles and incident
-% waves. Actually, the size of output is 
+% waves. Actually, the size of output is
 % [number of combinations (r,m)] x [number of scattering angles] x [length(waves)].
 %
 % r - scalar, size(m, 1) > 1.
 % Combinations (r, m(i, :)) are tried.
 %
-% r - vector, size(m, 1) == 1. 
+% r - vector, size(m, 1) == 1.
 % Combinations (r(i), m) are used.
 %
-% r - vector, size(m, 1) > 1. 
-% In this case size(m, 1) must be == size(r, 1). Combinations 
+% r - vector, size(m, 1) > 1.
+% In this case size(m, 1) must be == size(r, 1). Combinations
 % (r(i), m(i,:)) are used then.
 %
 % If pattern_length is specified, some additional rules apply.
@@ -84,50 +84,46 @@ elseif size(m, 1) ~= length(r)
     error('If r is a vector and size(m, 1) ~= 1, size(m, 1) must be equal to length(r)');
 end
 
-I = zeros(length(r), pattern_length, length(waves));
-
-hwaitbar = 0;
-tic;
+I = zeros(length(r), pattern_length);
 
 for i = 1 : length(r)
-    for w = 1 : length(waves)
-        % Computing scattering series coefficients
-        [a, b] = MieScatteringCoefficients(r(i) * ...
-            2 * pi / waves(w).wavelength, m(i, w));
-        
-        N = min(length(a), size(pii, 1));
-        n = 1 : N;
-        k = (2 * n + 1) ./ (n .* (n + 1));
-        a = a .* k;
-        b = b .* k;
-
-        % Computing offset
-        offset = floor(rand() * (size(pii, 2) - pattern_length + 1));
-
-        % Computing intensity pattern
-        if waves(w).polarization == 0
-            clearPattern = abs(a * pii(1:length(a), (1:pattern_length) + offset) ...
-                + b * tau(1:length(b), (1:pattern_length) + offset)).^2;
-        else
-            clearPattern = abs(a * tau(1:length(a), (1:pattern_length) + offset) ...
-                + b * pii(1:length(b), (1:pattern_length) + offset)).^2;
+    
+    % Computing scattering series coefficients
+    if isreal(m(i))
+        if i>=8600
+            DebugM=complex(m(i),0)
+            DebugX=complex(r(i)*2 * pi / waves(1).wavelength,0)
         end
-
-        % Noising the pattern.
-        I(i, :, w) = clearPattern; %+ normrnd(0, noise,...
-            %1, length(clearPattern));
+        [a b]=Mie_ab_mex_omp(complex(m(i),0),complex(r(i)*2 * pi / waves(1).wavelength,0));
+    else
+        [a b]=Mie_ab_mex_omp(m(i),complex(r(i)*2 * pi / waves(1).wavelength,0));
+    end
+    %if i==1
+    %    a(i)
+    %    b(i)
+    %end
+        
+    N = min(length(a), size(pii, 1));
+    n = 1 : N;
+    k = (2 * n + 1) ./ (n .* (n + 1));
+    a = a .* k;
+    b = b .* k;
+    
+    % Computing offset
+    offset = floor(rand() * (size(pii, 2) - pattern_length + 1));
+    offset=0;
+    % Computing intensity pattern
+    if waves(1).polarization == 0
+        
+        clearPattern = abs(a * pii(1:length(a), (1:pattern_length) + offset) ...
+            + b * tau(1:length(b), (1:pattern_length) + offset)).^2;
+    else
+        
+        clearPattern = abs(a * tau(1:length(a), (1:pattern_length) + offset) ...
+            + b * pii(1:length(b), (1:pattern_length) + offset)).^2;
     end
     
-    if toc > 10 && ~hwaitbar
-        % Display waitbar if thinking more than a second
-        hwaitbar = waitbar(0, 'Computing patterns matrix');
-    end
-    
-    if hwaitbar
-        waitbar(i / length(r), hwaitbar);
-    end
-end
-
-if hwaitbar
-    close(hwaitbar);
+    % Noising the pattern.
+    I(i, :) = clearPattern; %+ normrnd(0, noise,...
+    %1, length(clearPattern));
 end
