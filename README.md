@@ -8,4 +8,4 @@ For Mie theory, see e.g.:
 
 The most up-to-date Calculate_m.m can be found at DOI 10.5281/zenodo.18619097
 
-Original C. Mätzler code from July 2002 can be found, e.g., at https://github.com/clegett/mie/tree/master/matlab
+Original C. Mätzler MATLAB code can be found, e.g., at https://github.com/garatbeo/Mie-Simulation-Maetzler-MATLAB-code
