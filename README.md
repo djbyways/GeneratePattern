@@ -2,6 +2,8 @@
 Geterates Mie scattering patterns :-)
 32-bit Matlab version originally coded by Mikhail Katliar @ Institute of Physics, Polish Academy of Sciences, in 2005
 
+About 2010-2011 the helper files were rewritten to Matlab .mex running on CPU by Szymon Migacz, and ~2017 it was further rewritten for GPU by Tomasz Jakubczyk. All the work was performed as student practice at IPPAS.
+
 For Mie theory see e.g:
 
 @Book{Bohren,
